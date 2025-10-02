@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Advanced Scientific Black Hole Simulation</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Roboto+Mono:wght@400;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:radial-gradient(ellipse at center,#0a0e27 0%,#000 100%);overflow:hidden;font-family:'Orbitron','Roboto Mono',monospace;color:#fff;}
+canvas{display:block;}
+header{position:fixed;top:20px;width:100%;text-align:center;font-size:42px;font-weight:900;background:linear-gradient(45deg,#667eea 0%,#764ba2 50%,#f093fb 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;text-shadow:0 0 40px rgba(138,43,226,0.8);z-index:200;animation:glow 2s ease-in-out infinite;letter-spacing:4px;}
+@keyframes glow{0%,100%{filter:brightness(1) drop-shadow(0 0 20px rgba(138,43,226,0.6));}50%{filter:brightness(1.3) drop-shadow(0 0 30px rgba(138,43,226,0.9));}}
+#controls{
+  position: fixed;
+  top: 100px;
+  left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 100;
+  width: 270px;
+  max-height: 80vh;
+  overflow-y: auto;
+  padding-right: 10px;
+  background: rgba(10,10,30,0.5);
+  border-radius: 12px;
+  padding: 10px;
+  border: 2px solid rgba(138,43,226,0.4);
+}
+#controls::-webkit-scrollbar{width:8px;}
+#controls::-webkit-scrollbar-track{background: rgba(50,50,80,0.2); border-radius:4px;}
+#controls::-webkit-scrollbar-thumb{background: rgba(138,43,226,0.5); border-radius:4px;}
+button, select, input[type=range]{padding:10px 20px;border:none;border-radius:12px;background:rgba(50,50,80,0.3);color:white;font-family:'Orbitron';cursor:pointer;border:2px solid rgba(138,43,226,0.4);transition:all 0.3s;backdrop-filter:blur(10px);font-size:13px;}
+button:hover, select:hover, input[type=range]:hover{border-color:#667eea;transform:translateY(-2px);}
+button:active{transform:translateY(0px);}
+#infoBox,#factBox{margin-top:10px;background:rgba(20,20,50,0.8);padding:12px;border-radius:12px;border:2px solid rgba(138,43,226,0.5);font-size:12px;line-height:1.6;}
+#infoBox strong,#factBox strong{color:#667eea;display:block;margin-bottom:6px;border-bottom:1px solid rgba(102,126,234,0.5);}
+
+#calculatorPanel {
+  position: fixed;
+  top: 100px;
+  right: 20px;
+  width: 300px;
+  max-height: 80vh;
+  overflow-y: auto;
+  background: rgba(20,20,50,0.85);
+  padding: 14px;
+  border-radius: 12px;
+  border: 2px solid rgba(138,43,226,0.5);
+  z-index: 100;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#calculatorPanel h3 {color: #667eea;margin-bottom:8px;font-size:16px;}
+#calculatorPanel label {color:#aaa;font-size:12px;margin-bottom:3px;}
+#calculatorPanel input {width:100%;padding:8px;border-radius:8px;border:1px solid rgba(138,43,226,0.5);background: rgba(30,30,60,0.7);color:white;font-family:'Roboto Mono';}
+#calculatorPanel button {padding:10px;border-radius:10px;border:1px solid rgba(138,43,226,0.5);background:rgba(50,50,80,0.5);color:white;cursor:pointer;font-weight:bold;}
+#calculatorPanel button:hover{background:rgba(70,70,100,0.7);}
+#calculatorToggle {cursor:pointer;color:#667eea;font-weight:bold;text-align:center;margin-bottom:5px;user-select:none;}
+
+#insidePanel {
+  width: 100%;
+  background: rgba(20,20,50,0.85);
+  padding: 10px;
+  border-radius: 12px;
+  border: 2px solid rgba(138,43,226,0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+#insideToggle {cursor:pointer;color:#667eea;font-weight:bold;text-align:center;margin-bottom:5px;user-select:none;}
+#stats{position:fixed;bottom:20px;left:20px;background:rgba(20,20,50,0.8);padding:12px;border-radius:12px;border:2px solid rgba(138,43,226,0.5);font-size:12px;z-index:100;min-width:200px;}
+#stats div{margin:4px 0;color:#aaa;}
+#stats span{color:#667eea;font-weight:bold;}
+</style>
+</head>
+<body>
+<header>🌌 ADVANCED BLACK HOLE SIMULATION</header>
+<canvas id="canvas"></canvas>
+
+<div id="controls">
+  <button onclick="addParticle('star')">🌟 Star</button>
+  <button onclick="addParticle('planet')">🪐 Planet</button>
+  <button onclick="addParticle('light')">💡 Photon</button>
+  <button onclick="addParticle('comet')">☄️ Comet</button>
+  <button onclick="addParticle('gas')">🌫️ Gas Cloud</button>
+  <button onclick="addParticle('neutron')">💥 Neutron Star</button>
+  <button onclick="addParticle('asteroid')">🪨 Asteroid</button>
+  <select id="bhType" onchange="changeBHType(this.value)">
+    <option value="Stellar">Stellar (10 M☉)</option>
+    <option value="Intermediate">Intermediate (1000 M☉)</option>
+    <option value="Supermassive" selected>Supermassive (10⁶ M☉)</option>
+  </select>
+  <input type="range" min="0.1" max="3" step="0.1" id="speedSlider" value="1">
+  <label for="speedSlider">Speed: <span id="speedValue">1.0</span>x</label>
+  <select id="diskColor" onchange="changeDiskColor(this.value)">
+    <option value="default">Default Disk</option>
+    <option value="blue">Blue Disk (Hot)</option>
+    <option value="red">Red Disk (Cool)</option>
+    <option value="purple">Purple Disk</option>
+    <option value="green">Green Disk</option>
+  </select>
+  <label><input type="checkbox" id="togglePhysics" checked> Gravitational Lensing</label>
+  <label><input type="checkbox" id="toggleDoppler" checked> Doppler Shift</label>
+  <label><input type="checkbox" id="toggleJets" checked> Relativistic Jets</label>
+  <button onclick="clearAll()">🗑️ Clear All</button>
+  <button onclick="showFact()">📘 Random Fact</button>
+  <div id="infoBox"><strong>🎯 How It Works</strong>Particles orbit and spiral into the black hole. Light bends due to gravitational lensing, tidal forces stretch objects, colors shift from Doppler effect, and time dilation occurs near the event horizon. Jets emerge perpendicular to the accretion disk.</div>
+  <div id="factBox"><strong>💫 Facts</strong>Click "Random Fact" to learn something new!</div>
+</div>
+
+<div id="calculatorPanel">
+  <div id="calculatorToggle" onclick="toggleCalculator()">▼ Black Hole Calculator</div>
+  <div id="calculatorContent">
+    <h3>Properties Calculator</h3>
+    
+    <label>Black Hole Mass (M☉):</label>
+    <input type="number" id="bhMassInput" value="1000000" step="1000">
+
+    <label>Schwarzschild Radius (km):</label>
+    <input type="text" id="radiusOutput" readonly>
+
+    <label>Event Horizon Radius (px):</label>
+    <input type="text" id="pixelRadiusOutput" readonly>
+    
+    <label>Time Dilation at 2Rs:</label>
+    <input type="text" id="timeDilationOutput" readonly>
+    
+    <label>Photon Sphere Radius (km):</label>
+    <input type="text" id="photonSphereOutput" readonly>
+    
+    <label>Tidal Force at Rs (N/kg):</label>
+    <input type="text" id="tidalForceOutput" readonly>
+
+    <button onclick="calculateBH()">Calculate Properties</button>
+
+    <div id="insidePanel">
+      <div id="insideToggle" onclick="toggleInsidePanel()">▼ Inside the Black Hole</div>
+      <div id="insideContent">
+        <label for="bhInside">Select Component:</label>
+        <select id="bhInside" onchange="updateInsideInfo(this.value)">
+          <option value="singularity">Singularity</option>
+          <option value="eventHorizon">Event Horizon</option>
+          <option value="accretionDisk">Accretion Disk</option>
+          <option value="photonSphere">Photon Sphere</option>
+          <option value="ergoSphere">Ergosphere (Rotating BH)</option>
+          <option value="spaghettification">Spaghettification</option>
+          <option value="jets">Relativistic Jets</option>
+        </select>
+        <div id="insideInfo"><strong>Info:</strong> Select a component to learn about its physics</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="stats">
+  <div><strong>📊 Statistics</strong></div>
+  <div>Particles: <span id="particleCount">0</span></div>
+  <div>BH Mass: <span id="bhMassDisplay">10</span> M☉</div>
+  <div>Absorbed: <span id="absorbedCount">0</span></div>
+  <div>FPS: <span id="fpsDisplay">60</span></div>
+</div>
+
+<script>
+// Canvas setup
+const canvas=document.getElementById("canvas"),ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+let centerX=canvas.width/2,centerY=canvas.height/2;
+let blackHoleRadius=120,accDiskColor="default";
+const BH_TYPES={Stellar:{radius:60,mass:10},Intermediate:{radius:120,mass:1000},Supermassive:{radius:250,mass:1000000}};
+let particles=[],stars=[],nebulae=[],jets=[],absorbedCount=0;
+let bhMass=1000000;
+let lastFrameTime=Date.now(),fps=60;
+
+// Physics constants
+const G = 6.67430e-11, c = 3e8, solarMass = 1.989e30;
+
+// Background stars with more variety
+for(let i=0;i<500;i++){
+  stars.push({
+    x:Math.random()*canvas.width,
+    y:Math.random()*canvas.height,
+    size:Math.random()*2.5,
+    opacity:0.2+Math.random()*0.8,
+    twinkleSpeed:0.01+Math.random()*0.04,
+    twinklePhase:Math.random()*2*Math.PI,
+    color:Math.random()<0.9?"white":(Math.random()<0.5?"rgba(150,200,255,1)":"rgba(255,200,150,1)")
+  });
+}
+
+// Enhanced nebulae
+for(let i=0;i<8;i++){
+  nebulae.push({
+    x:Math.random()*canvas.width,
+    y:Math.random()*canvas.height,
+    r:100+Math.random()*250,
+    dx:(Math.random()-0.5)*0.15,
+    dy:(Math.random()-0.5)*0.15,
+    color:`rgba(${30+Math.random()*100},${10+Math.random()*50},${100+Math.random()*155},${0.08+Math.random()*0.12})`,
+    rotation:Math.random()*Math.PI*2,
+    rotSpeed:(Math.random()-0.5)*0.002
+  });
+}
+
+// Facts expanded
+const facts=[
+  "Time slows near black holes (gravitational time dilation).",
+  "Nothing can escape past the event horizon, not even light.",
+  "Black holes grow by feeding on stars, gas, and other matter.",
+  "Supermassive black holes exist at the centers of most galaxies.",
+  "Hawking radiation causes black holes to slowly evaporate over eons.",
+  "The nearest known black hole is about 1,000 light-years away.",
+  "Falling into a black hole causes 'spaghettification' from tidal forces.",
+  "Black holes warp space-time, bending the path of light (gravitational lensing).",
+  "The photon sphere is at 1.5× the Schwarzschild radius.",
+  "Stellar-mass black holes form from supernovae of massive stars.",
+  "The largest known black hole is ~40 billion solar masses.",
+  "If you fell into a black hole, you'd see the entire future of the universe.",
+  "Spinning black holes can transfer energy via the Penrose process.",
+  "Relativistic jets from black holes can extend millions of light-years.",
+  "Black holes can merge, creating gravitational waves detected by LIGO."
+];
+
+class Particle{
+  constructor(type){
+    this.type=type;this.trail=[];this.tidal=1;this.absorbed=false;
+    switch(type){
+      case "light": 
+        this.color="rgba(0,255,255,1)"; 
+        this.glow="rgba(0,200,255,0.9)"; 
+        this.size=2.5; 
+        this.mass=0;
+        break;
+      case "star": 
+        this.color="rgba(255,255,100,1)"; 
+        this.glow="rgba(255,200,0,0.9)"; 
+        this.size=6; 
+        this.mass=5;
+        break;
+      case "planet": 
+        this.color="rgba(100,150,255,1)"; 
+        this.glow="rgba(80,120,255,0.8)"; 
+        this.size=4; 
+        this.mass=2;
+        break;
+      case "comet": 
+        this.color="rgba(200,220,255,1)"; 
+        this.glow="rgba(150,170,255,0.7)"; 
+        this.size=3; 
+        this.mass=1;
+        break;
+      case "gas": 
+        this.color="rgba(150,255,255,0.5)"; 
+        this.glow="rgba(100,200,255,0.4)"; 
+        this.size=18; 
+        this.mass=0.5;
+        break;
+      case "neutron": 
+        this.color="rgba(255,100,255,1)"; 
+        this.glow="rgba(220,50,255,0.9)"; 
+        this.size=4; 
+        this.mass=8;
+        break;
+      case "asteroid":
+        this.color="rgba(180,180,180,1)";
+        this.glow="rgba(140,140,140,0.6)";
+        this.size=3;
+        this.mass=1.5;
+        break;
+    }
+    this.baseColor=this.color;
+    this.distance=Math.random()*(Math.min(canvas.width,canvas.height)/2.2)+blackHoleRadius+80;
+    this.angle=Math.random()*2*Math.PI;
+    this.angularVelocity=this.computeOrbitVelocity();
+    this.x=centerX+Math.cos(this.angle)*this.distance;
+    this.y=centerY+Math.sin(this.angle)*this.distance;
+  }
+  
+  computeOrbitVelocity(){
+    return Math.sqrt(blackHoleRadius*150/this.distance)*0.18*(this.type==="light"?1.8:1);
+  }
+  
+  update(){
+    const physicsEnabled=document.getElementById("togglePhysics").checked;
+    const dopplerEnabled=document.getElementById("toggleDoppler").checked;
+    
+    // Gravitational time dilation
+    let dilation=Math.max(0.03,Math.sqrt(1-(blackHoleRadius/(this.distance+1))));
+    let speedFactor=parseFloat(document.getElementById("speedSlider").value);
+    
+    // Update orbital motion with realistic physics
+    const oldAngle=this.angle;
+    this.angle+=this.angularVelocity*dilation*speedFactor/(this.type==="light"?Math.sqrt(this.distance):this.distance);
+    
+    // Spiral inward with gravity
+    this.distance-=0.25*dilation*speedFactor*(this.type==="light"?1.2:1);
+    
+    this.x=centerX+Math.cos(this.angle)*this.distance;
+    this.y=centerY+Math.sin(this.angle)*this.distance;
+    
+    // Tidal stretching (spaghettification)
+    if(physicsEnabled && this.distance<blackHoleRadius*3){
+      this.tidal=1+Math.max(0,(blackHoleRadius*2-this.distance)/(blackHoleRadius*2))*0.8;
+    }
+    
+    // Doppler shift coloring
+    if(dopplerEnabled && this.type!=="light"){
+      const angleChange=this.angle-oldAngle;
+      const velocity=angleChange*this.distance;
+      const blueshift=velocity>0?Math.min(velocity*100,50):0;
+      const redshift=velocity<0?Math.min(Math.abs(velocity)*100,50):0;
+      
+      if(blueshift>10){
+        this.color=`rgba(${Math.max(0,255-blueshift)},${Math.max(0,255-blueshift/2)},255,1)`;
+      }else if(redshift>10){
+        this.color=`rgba(255,${Math.max(0,255-redshift/2)},${Math.max(0,255-redshift)},1)`;
+      }else{
+        this.color=this.baseColor;
+      }
+    }
+    
+    // Trail management
+    this.trail.push({x:this.x,y:this.y});
+    if(this.trail.length>30)this.trail.shift();
+    
+    // Absorption at event horizon
+    if(this.distance<blackHoleRadius && !this.absorbed){
+      this.absorbed=true;
+      particleAbsorbed(this.mass);
+      const idx=particles.indexOf(this);
+      if(idx>-1)particles.splice(idx,1);
+    }
+  }
+  
+  draw(){
+    ctx.save();
+    ctx.shadowColor=this.glow;
+    ctx.shadowBlur=20+this.size*2;
+    
+    // Main particle
+    ctx.beginPath();
+    ctx.arc(this.x,this.y,this.size*this.tidal,0,2*Math.PI);
+    ctx.fillStyle=this.color;
+    ctx.fill();
+    
+    // Core highlight
+    ctx.shadowBlur=10;
+    ctx.beginPath();
+    ctx.arc(this.x,this.y,this.size*0.4*this.tidal,0,2*Math.PI);
+    ctx.fillStyle="white";
+    ctx.fill();
+    ctx.restore();
+    
+    // Trail rendering
+    for(let i=1;i<this.trail.length;i++){
+      const t=this.trail[i];
+      const alpha=i/this.trail.length*0.5;
+      ctx.beginPath();
+      ctx.moveTo(this.trail[i-1].x,this.trail[i-1].y);
+      ctx.lineTo(t.x,t.y);
+      ctx.strokeStyle=this.color.replace("1)",alpha+")");
+      ctx.lineWidth=this.size*(i/this.trail.length)*0.8;
+      ctx.stroke();
+    }
+  }
+}
+
+function drawBackgroundStars(){
+  ctx.save();
+  stars.forEach(s=>{
+    s.twinklePhase+=s.twinkleSpeed;
+    const twinkle=(Math.sin(s.twinklePhase)+1)/2;
+    ctx.globalAlpha=s.opacity*twinkle;
+    ctx.shadowColor=s.color;
+    ctx.shadowBlur=4;
+    ctx.beginPath();
+    ctx.arc(s.x,s.y,s.size,0,2*Math.PI);
+    ctx.fillStyle=s.color;
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawNebula(){
+  nebulae.forEach(n=>{
+    n.x+=n.dx;
+    n.y+=n.dy;
+    n.rotation+=n.rotSpeed;
+    if(n.x<-n.r)n.x=canvas.width+n.r;
+    if(n.x>canvas.width+n.r)n.x=-n.r;
+    if(n.y<-n.r)n.y=canvas.height+n.r;
+    if(n.y>canvas.height+n.r)n.y=-n.r;
+    
+    ctx.save();
+    ctx.translate(n.x,n.y);
+    ctx.rotate(n.rotation);
+    const grad=ctx.createRadialGradient(0,0,0,0,0,n.r);
+    grad.addColorStop(0,n.color);
+    grad.addColorStop(0.5,n.color.replace(/[\d.]+\)$/,'0.05)'));
+    grad.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=grad;
+    ctx.fillRect(-n.r,-n.r,n.r*2,n.r*2);
+    ctx.restore();
+  });
+}
+
+function drawBlackHole(){
+  // Gravitational lensing rings
+  if(document.getElementById("togglePhysics").checked){
+    for(let i=0;i<6;i++){
+      const grad=ctx.createRadialGradient(centerX,centerY,blackHoleRadius+i*45,centerX,centerY,blackHoleRadius+(i+1)*55);
+      grad.addColorStop(0,`rgba(138,43,226,${0.18-i*0.03})`);
+      grad.addColorStop(0.5,`rgba(102,126,234,${0.12-i*0.02})`);
+      grad.addColorStop(1,"rgba(0,0,0,0)");
+      ctx.fillStyle=grad;
+      ctx.beginPath();
+      ctx.arc(centerX,centerY,blackHoleRadius+(i+1)*55,0,2*Math.PI);
+      ctx.fill();
+    }
+  }
+  
+  // Accretion disk
+  let diskGrad=ctx.createRadialGradient(centerX,centerY,blackHoleRadius,centerX,centerY,blackHoleRadius+220);
+  if(accDiskColor==="blue"){
+    diskGrad.addColorStop(0,"rgba(100,180,255,0.95)");
+    diskGrad.addColorStop(0.3,"rgba(50,120,255,0.7)");
+    diskGrad.addColorStop(0.6,"rgba(0,50,200,0.4)");
+  }else if(accDiskColor==="red"){
+    diskGrad.addColorStop(0,"rgba(255,100,80,0.95)");
+    diskGrad.addColorStop(0.3,"rgba(200,50,50,0.7)");
+    diskGrad.addColorStop(0.6,"rgba(150,0,0,0.4)");
+  }else if(accDiskColor==="purple"){
+    diskGrad.addColorStop(0,"rgba(180,100,255,0.95)");
+    diskGrad.addColorStop(0.3,"rgba(150,50,255,0.7)");
+    diskGrad.addColorStop(0.6,"rgba(120,0,200,0.4)");
+  }else if(accDiskColor==="green"){
+    diskGrad.addColorStop(0,"rgba(100,255,150,0.95)");
+    diskGrad.addColorStop(0.3,"rgba(50,200,100,0.7)");
+    diskGrad.addColorStop(0.6,"rgba(0,150,50,0.4)");
+  }else{
+    diskGrad.addColorStop(0,"rgba(255,180,100,0.95)");
+    diskGrad.addColorStop(0.3,"rgba(255,120,50,0.7)");
+    diskGrad.addColorStop(0.6,"rgba(138,43,226,0.4)");
+  }
+  diskGrad.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle=diskGrad;
+  ctx.beginPath();
+  ctx.arc(centerX,centerY,blackHoleRadius+220,0,2*Math.PI);
+  ctx.fill();
+  
+  // Relativistic jets
+  if(document.getElementById("toggleJets").checked){
+    drawJets();
+  }
+  
+  // Event horizon
+  ctx.save();
+  ctx.shadowColor="rgba(138,43,226,0.9)";
+  ctx.shadowBlur=50;
+  ctx.beginPath();
+  ctx.arc(centerX,centerY,blackHoleRadius,0,2*Math.PI);
+  ctx.fillStyle="black";
+  ctx.fill();
+  ctx.strokeStyle="rgba(138,43,226,0.8)";
+  ctx.lineWidth=4;
+  ctx.stroke();
+  ctx.restore();
+  
+  // Inner shadow
+  ctx.beginPath();
+  ctx.arc(centerX,centerY,blackHoleRadius-6,0,2*Math.PI);
+  ctx.fillStyle="#000";
+  ctx.fill();
+}
+
+function drawJets(){
+  const jetLength=blackHoleRadius*4;
+  const jetWidth=blackHoleRadius*0.4;
+  
+  // Top jet
+  const topGrad=ctx.createLinearGradient(centerX,centerY-blackHoleRadius,centerX,centerY-blackHoleRadius-jetLength);
+  topGrad.addColorStop(0,"rgba(100,150,255,0.8)");
+  topGrad.addColorStop(0.5,"rgba(150,200,255,0.4)");
+  topGrad.addColorStop(1,"rgba(200,220,255,0.1)");
+  ctx.fillStyle=topGrad;
+  ctx.beginPath();
+  ctx.moveTo(centerX-jetWidth,centerY-blackHoleRadius);
+  ctx.lineTo(centerX+jetWidth,centerY-blackHoleRadius);
+  ctx.lineTo(centerX+jetWidth*0.5,centerY-blackHoleRadius-jetLength);
+  ctx.lineTo(centerX-jetWidth*0.5,centerY-blackHoleRadius-jetLength);
+  ctx.closePath();
+  ctx.fill();
+  
+  // Bottom jet
+  const bottomGrad=ctx.createLinearGradient(centerX,centerY+blackHoleRadius,centerX,centerY+blackHoleRadius+jetLength);
+  bottomGrad.addColorStop(0,"rgba(100,150,255,0.8)");
+  bottomGrad.addColorStop(0.5,"rgba(150,200,255,0.4)");
+  bottomGrad.addColorStop(1,"rgba(200,220,255,0.1)");
+  ctx.fillStyle=bottomGrad;
+  ctx.beginPath();
+  ctx.moveTo(centerX-jetWidth,centerY+blackHoleRadius);
+  ctx.lineTo(centerX+jetWidth,centerY+blackHoleRadius);
+  ctx.lineTo(centerX+jetWidth*0.5,centerY+blackHoleRadius+jetLength);
+  ctx.lineTo(centerX-jetWidth*0.5,centerY+blackHoleRadius+jetLength);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function animate(){
+  // FPS calculation
+  const now=Date.now();
+  fps=Math.round(1000/(now-lastFrameTime));
+  lastFrameTime=now;
+  
+  // Clear with fade
+  ctx.fillStyle="rgba(0,0,0,0.25)";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  
+  drawNebula();
+  drawBackgroundStars();
+  drawBlackHole();
+  
+  particles.forEach(p=>{
+    p.update();
+    p.draw();
+  });
+  
+  updateStats();
+  requestAnimationFrame(animate);
+}
+
+function updateStats(){
+  document.getElementById("particleCount").textContent=particles.length;
+  document.getElementById("bhMassDisplay").textContent=bhMass.toLocaleString();
+  document.getElementById("absorbedCount").textContent=absorbedCount;
+  document.getElementById("fpsDisplay").textContent=fps;
+}
+
+function addParticle(type){
+  particles.push(new Particle(type));
+}
+
+function clearAll(){
+  particles=[];
+  absorbedCount=0;
+}
+
+function showFact(){
+  const factBox=document.getElementById("factBox");
+  factBox.innerHTML="<strong>💫 Fact</strong> "+facts[Math.floor(Math.random()*facts.length)];
+}
+
+function changeBHType(type){
+  const bhData=BH_TYPES[type];
+  blackHoleRadius=bhData.radius;
+  bhMass=bhData.mass;
+  document.getElementById("bhMassInput").value=bhMass;
+  calculateBH();
+}
+
+function changeDiskColor(color){
+  accDiskColor=color;
+}
+
+function toggleCalculator(){
+  const c=document.getElementById("calculatorContent");
+  const toggle=document.getElementById("calculatorToggle");
+  if(c.style.display==="none"){
+    c.style.display="flex";
+    toggle.textContent="▼ Black Hole Calculator";
+  }else{
+    c.style.display="none";
+    toggle.textContent="▶ Black Hole Calculator";
+  }
+}
+
+function toggleInsidePanel(){
+  const c=document.getElementById("insideContent");
+  const toggle=document.getElementById("insideToggle");
+  if(c.style.display==="none"){
+    c.style.display="flex";
+    toggle.textContent="▼ Inside the Black Hole";
+  }else{
+    c.style.display="none";
+    toggle.textContent="▶ Inside the Black Hole";
+  }
+}
+
+function particleAbsorbed(mass){
+  absorbedCount++;
+  blackHoleRadius+=mass*0.15;
+  bhMass+=mass;
+  calculateBH();
+}
+
+function calculateBH(){
+  const massSolar=parseFloat(document.getElementById("bhMassInput").value);
+  bhMass=massSolar;
+  const mass=massSolar*solarMass;
+  
+  // Schwarzschild radius: Rs = 2GM/c²
+  const Rs=2*G*mass/(c*c);
+  document.getElementById("radiusOutput").value=(Rs/1000).toFixed(3);
+  document.getElementById("pixelRadiusOutput").value=blackHoleRadius.toFixed(1);
+  
+  // Time dilation at 2Rs: t = t0 / sqrt(1 - Rs/r)
+  const r=2*Rs;
+  const timeDilation=1/Math.sqrt(1-Rs/r);
+  document.getElementById("timeDilationOutput").value=timeDilation.toFixed(3)+"x slower";
+  
+  // Photon sphere at 1.5Rs
+  const photonSphere=1.5*Rs;
+  document.getElementById("photonSphereOutput").value=(photonSphere/1000).toFixed(3);
+  
+  // Tidal force approximation: F ~ 2GMmL/R³ (simplified)
+  const L=2; // 2m height
+  const tidalForce=2*G*mass*L/Math.pow(Rs,3);
+  document.getElementById("tidalForceOutput").value=tidalForce.toExponential(2);
+}
+
+// Inside BH Info updater
+function updateInsideInfo(part){
+  const info=document.getElementById("insideInfo");
+  switch(part){
+    case "singularity": 
+      info.innerHTML="<strong>Singularity</strong><br>Point of infinite density where physics breaks down. All matter collapses to this point.<br><em>Density: ρ → ∞</em>"; 
+      break;
+    case "eventHorizon": 
+      info.innerHTML="<strong>Event Horizon</strong><br>The point of no return where escape velocity equals the speed of light.<br><em>Rs = 2GM/c²</em>"; 
+      break;
+    case "accretionDisk": 
+      info.innerHTML="<strong>Accretion Disk</strong><br>Matter spirals inward, heating to millions of degrees from friction. Emits X-rays.<br><em>v = √(GM/r)</em>"; 
+      break;
+    case "photonSphere":
+      info.innerHTML="<strong>Photon Sphere</strong><br>At 1.5Rs, light orbits the black hole in circular paths. Unstable orbit.<br><em>r = 1.5Rs</em>";
+      break;
+    case "ergoSphere":
+      info.innerHTML="<strong>Ergosphere</strong><br>Region outside a rotating black hole where space-time is dragged. Energy can be extracted (Penrose process).<br><em>Only in Kerr BH</em>";
+      break;
+    case "spaghettification": 
+      info.innerHTML="<strong>Spaghettification</strong><br>Extreme tidal forces stretch objects vertically and compress horizontally.<br><em>ΔF ∝ 2GMmL/R³</em>"; 
+      break;
+    case "jets":
+      info.innerHTML="<strong>Relativistic Jets</strong><br>Magnetic fields accelerate matter to near light speed perpendicular to disk. Can extend for millions of light-years.<br><em>v ≈ 0.99c</em>";
+      break;
+    default: 
+      info.innerHTML="<strong>Info:</strong> Select a component to learn about its physics";
+  }
+}
+
+// Speed slider update
+document.getElementById("speedSlider").addEventListener("input",function(){
+  document.getElementById("speedValue").textContent=parseFloat(this.value).toFixed(1);
+});
+
+// Initialize
+calculateBH();
+animate();
+</script>
+</body>
+</html>
